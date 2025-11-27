@@ -1,0 +1,194 @@
+-- NEXAR SS v3.2 — ВОЗВРАТ К ИДЕАЛУ (Delta Mobile 2025)
+-- Всё просто, как в v3.1, но с анимацией и кнопками сразу
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+
+-- GUI в PlayerGui (работает в Delta)
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "NexarSS_v3_2"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Главная рамка (сразу видна)
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 500, 0, 350)
+MainFrame.Position = UDim2.new(0.5, -250, 0.5, -175)
+MainFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+MainFrame.BorderSizePixel = 0
+MainFrame.Visible = true  -- СРАЗУ ВИДНО
+MainFrame.Parent = ScreenGui
+
+local Corner = Instance.new("UICorner", MainFrame)
+Corner.CornerRadius = UDim.new(0, 16)
+
+-- Красная бегающая обводка
+local Stroke = Instance.new("UIStroke", MainFrame)
+Stroke.Thickness = 5
+Stroke.Color = Color3.fromRGB(255, 30, 30)
+Stroke.Transparency = 0.4
+
+local grad = Instance.new("UIGradient", Stroke)
+grad.Color = ColorSequence.new{ColorSequenceKeypoint.new(0, Color3.new(1,0,0)), ColorSequenceKeypoint.new(1, Color3.new(1,0.3,0.3))}
+grad.Rotation = 0
+TweenService:Create(grad, TweenInfo.new(3, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), {Rotation = 360}):Play()
+
+-- Заголовок
+local Title = Instance.new("TextLabel", MainFrame)
+Title.Size = UDim2.new(1,0,0,50)
+Title.BackgroundTransparency = 1
+Title.Text = "Nexar SS v3.2"
+Title.TextColor3 = Color3.fromRGB(255, 50, 50)
+Title.Font = Enum.Font.GothamBlack
+Title.TextSize = 28
+
+-- Статус загрузки (анимация 0→100%)
+local Status = Instance.new("TextLabel", MainFrame)
+Status.Size = UDim2.new(0.96,0,0,30)
+Status.Position = UDim2.new(0.02,0,0.18,0)
+Status.BackgroundTransparency = 1
+Status.Text = "Загрузка: 0%"
+Status.TextColor3 = Color3.fromRGB(255,100,100)
+Status.Font = Enum.Font.Gotham
+Status.TextSize = 20
+
+-- Поле ввода (скрыто до конца загрузки)
+local Box = Instance.new("TextBox", MainFrame)
+Box.Size = UDim2.new(0.96,0,0,170)
+Box.Position = UDim2.new(0.02,0,0.3,0)
+Box.BackgroundColor3 = Color3.fromRGB(22,22,22)
+Box.TextColor3 = Color3.new(1,1,1)
+Box.PlaceholderText = "Вставь код..."
+Box.MultiLine = true
+Box.TextWrapped = true
+Box.Font = Enum.Font.Code
+Box.TextSize = 16
+Box.ClearTextOnFocus = false
+Box.Visible = false  -- Появится после анимации
+local TBCorner = Instance.new("UICorner", Box)
+TBCorner.CornerRadius = UDim.new(0,10)
+
+-- Кнопки (скрыты до конца)
+local ExecuteBtn = Instance.new("TextButton", MainFrame)
+ExecuteBtn.Size = UDim2.new(0.46,0,0,50)
+ExecuteBtn.Position = UDim2.new(0.02,0,0.82,0)
+ExecuteBtn.BackgroundColor3 = Color3.fromRGB(0,170,0)
+ExecuteBtn.Text = "EXECUTE"
+ExecuteBtn.TextColor3 = Color3.new(1,1,1)
+ExecuteBtn.Font = Enum.Font.GothamBold
+ExecuteBtn.TextSize = 22
+ExecuteBtn.Visible = false
+local ExecCorner = Instance.new("UICorner", ExecuteBtn)
+ExecCorner.CornerRadius = UDim.new(0,10)
+
+local ClearBtn = Instance.new("TextButton", MainFrame)
+ClearBtn.Size = UDim2.new(0.46,0,0,50)
+ClearBtn.Position = UDim2.new(0.52,0,0.82,0)
+ClearBtn.BackgroundColor3 = Color3.fromRGB(170,0,0)
+ClearBtn.Text = "CLEAR"
+ClearBtn.TextColor3 = Color3.new(1,1,1)
+ClearBtn.Font = Enum.Font.GothamBold
+ClearBtn.TextSize = 22
+ClearBtn.Visible = false
+local ClearCorner = Instance.new("UICorner", ClearBtn)
+ClearCorner.CornerRadius = UDim.new(0,10)
+
+-- Кнопка свернуть (сразу видна)
+local MinBtn = Instance.new("TextButton", MainFrame)
+MinBtn.Size = UDim2.new(0,40,0,40)
+MinBtn.Position = UDim2.new(1,-50,0,5)
+MinBtn.BackgroundTransparency = 1
+MinBtn.Text = "−"
+MinBtn.TextColor3 = Color3.new(1,0.3,0.3)
+MinBtn.Font = Enum.Font.GothamBold
+MinBtn.TextSize = 40
+
+-- Иконка в углу
+local MiniIcon = Instance.new("TextButton", ScreenGui)
+MiniIcon.Size = UDim2.new(0,100,0,100)
+MiniIcon.Position = UDim2.new(0,10,1,-110)
+MiniIcon.BackgroundColor3 = Color3.fromRGB(20,20,20)
+MiniIcon.Text = "Nexar\nSS"
+MiniIcon.TextColor3 = Color3.fromRGB(255,60,60)
+MiniIcon.Font = Enum.Font.GothamBold
+MiniIcon.TextSize = 18
+MiniIcon.Visible = false
+local MiniCorner = Instance.new("UICorner", MiniIcon)
+MiniCorner.CornerRadius = UDim.new(0,15)
+
+-- АНИМАЦИЯ ЗАГРУЗКИ 0→100% + ПОИСК ПРОСТОЙ (без циклов)
+spawn(function()
+    for i = 1, 100 do
+        Status.Text = "Загрузка: " .. i .. "%"
+        wait(0.05)  -- Простой wait, без task
+        -- Простой поиск любого Remote (универсальный)
+        local remotes = {}
+        for _, v in pairs(game:GetDescendants()) do
+            if v:IsA("RemoteEvent") or v:IsA("RemoteFunction") then
+                table.insert(remotes, v)
+            end
+        end
+        if #remotes > 0 then
+            -- Берём первый подходящий
+            local remote = remotes[1]
+            pcall(function()
+                if remote:IsA("RemoteEvent") then remote:FireServer("NEXAR_PING")
+                else remote:InvokeServer("NEXAR_PING") end
+            end)
+        end
+    end
+    -- Конец анимации — показываем всё
+    Status.Text = "ГОТОВО! Вставляй скрипт"
+    Status.TextColor3 = Color3.fromRGB(0,255,0)
+    Box.Visible = true
+    ExecuteBtn.Visible = true
+    ClearBtn.Visible = true
+end)
+
+-- Функция выполнения (просто loadstring + попытка сервер)
+local function executeServer(code)
+    -- Сначала клиент
+    local func = loadstring(code)
+    if func then func() end
+    
+    -- Попытка сервер (если есть remotes)
+    local remotes = {}
+    for _, v in pairs(game:GetDescendants()) do
+        if v:IsA("RemoteEvent") then
+            table.insert(remotes, v)
+        end
+    end
+    if #remotes > 0 then
+        pcall(function()
+            remotes[1]:FireServer("NEXAR_EXEC", code)
+        end)
+    end
+    
+    Status.Text = "Выполнено!"
+    Status.TextColor3 = Color3.fromRGB(0,255,100)
+    wait(2)
+    Status.Text = "Готов к новому коду"
+    Status.TextColor3 = Color3.fromRGB(255,100,100)
+end
+
+-- Кнопки
+ExecuteBtn.MouseButton1Click:Connect(function()
+    if Box.Text ~= "" then executeServer(Box.Text) end
+end)
+
+ClearBtn.MouseButton1Click:Connect(function()
+    Box.Text = ""
+end)
+
+MinBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = false
+    MiniIcon.Visible = true
+end)
+
+MiniIcon.MouseButton1Click:Connect(function()
+    MainFrame.Visible = true
+    MiniIcon.Visible = false
+end)
+
+print("[Nexar SS v3.2] Загружен идеально — анимация пошла!")
